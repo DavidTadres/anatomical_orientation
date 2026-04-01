@@ -49,3 +49,20 @@ def make_direction_4d(orientation):
     d4 = np.eye(4)
     d4[:3, :3] = make_direction_3d(orientation)
     return d4
+
+def extract_orientation(affine):
+    """Does the inverse: Returns a three-letter orientation string from a
+    direction matrix (3x3) or affine matrix (4x4)."""
+    mat = np.asarray(affine, dtype=float)
+    if mat.shape == (4, 4):
+        mat = mat[:3, :3]
+    elif mat.shape != (3, 3):
+        raise ValueError(f"Expected a 3x3 or 4x4 matrix, got {mat.shape}")
+
+    # Normalize each column to get pure direction vectors
+    orientation = ''
+    for col in range(3):
+        v = mat[:, col]
+        v = v / np.linalg.norm(v)
+        orientation += _vec_to_label(v)
+    return orientation
