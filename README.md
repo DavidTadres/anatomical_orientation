@@ -84,17 +84,34 @@ pip install -e /path/to/anatomical_orientation
 ## Usage
 
 ```python
-from anatomical_orientation import make_direction_2d, make_direction_3d, make_direction_4d
+from anatomical_orientation import make_direction_2d, make_direction_3d, make_direction_4d, extract_orientation
 
 # 3D volume — pass a 3-letter orientation string
 direction = make_direction_3d('RIP')
+>>> array([[ 1.,  0.,  0.],
+           [ 0.,  0., -1.],
+           [ 0.,  1.,  0.]])
 
 # 2D slice — pass 2 letters, the third axis is derived via cross product
 # 'RI' → third axis is 'P', so equivalent to make_direction_3d('RIP')
 direction = make_direction_2d('RI')
+>>> array([[ 1.,  0.,  0.],
+           [ 0.,  0., -1.],
+           [ 0.,  1.,  0.]])
 
 # 4D (3D + time) — returns a 4x4 identity with the 3x3 block filled in
 direction = make_direction_4d('RIP')
+>>> array([[ 1.,  0.,  0.,  0.],
+           [ 0.,  0., -1.,  0.],
+           [ 0.,  1.,  0.,  0.],
+           [ 0.,  0.,  0.,  1.]])
+
+# Get 3 letter orientation
+extract_orientation([[ 1.,  0.,  0.],
+                    [ 0.,  0.,  1.],
+                    [ 0., -1.,  0.]])
+>>> 'RSA'
+
 ```
 
 ## Running tests
