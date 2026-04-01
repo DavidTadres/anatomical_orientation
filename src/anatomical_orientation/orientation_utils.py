@@ -1,32 +1,3 @@
-"""
-Problem: We want an intuitive description to describe orientation of data.
-
-For example, when I open the back of the head of a fly and record a volumetric
-stack the data we get is: x/y/z = L->R, I->S, P->A.
-
-This should be called LIP!
-
-Another dataset might come from IHC with antennal lobes closest to the objectiong and
-we'll have x/y/z = L->R, I->S, A->P.
-
-This should be called LIA to be consistent.
-
-Claude suggested this workaround
-
-Usage:
-# x=R→L, y=I→S, z=A→P
-make_direction('RIA')
-# array([[1, 0, 0],
-#        [0, 0, 1],
-#        [0, 1, 0]])   ← RIA
-
-# x=R→L, y=I→S, z=P→A
-make_direction('RIP)
-# array([[ 1, 0, 0],
-#        [ 0, 0, 1],
-#        [ 0,-1, 0]])   ← RIP
-"""
-
 import numpy as np
 
 _label_to_lps = {
