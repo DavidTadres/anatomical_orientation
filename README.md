@@ -72,7 +72,7 @@ array([[ 1.,  0.,  0.],
 From GitHub:
 
 ```bash
-pip install git+https://github.com/<you>/anatomical_orientation.git
+pip install git+https://github.com/davidtadres/anatomical_orientation.git
 ```
 
 Local editable install (useful when developing alongside other repos):
