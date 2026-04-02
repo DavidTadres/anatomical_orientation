@@ -6,6 +6,9 @@ and NIfTI affines for neuroimaging data.
 Code was developed in snake_brainsss\workflow\dev\20260312-orientation.ipynb with the
 help of Claude.
 
+* Note: Our spacing is in um, NOT mm which is standard for medical imaging. See end of 
+this document for reasoning.
+
 ## Two coordinate systems
 
 In the imaging world we can think of 3 different coordinate systems as explained here:
@@ -175,6 +178,57 @@ extract_orientation_from_nifty(img.affine)
 - [dcm2nii: Spatial Coordinates](https://www.nitrc.org/plugins/mwiki/index.php/dcm2nii:MainPage#Spatial_Coordinates)
 - [DICOM patient orientation](https://dicom.innolitics.com/ciods/12-lead-ecg/general-series/00102210)
 - [nibabel: Coordinate systems](https://nipy.org/nibabel/coordinate_systems.html)
+
+## Spacing units: um vs mm
+
+Both NIfTI and DICOM store spatial measurements (pixel spacing, slice thickness,
+origin, etc.) in **millimeters**. ANTs, being an ITK-based tool, follows the same
+convention. Our microscopy data, however, has spacing in **micrometers** (e.g.
+0.38 um). We currently pass um values directly to both ANTs and NIfTI, meaning
+our files technically claim spacing in mm when it is actually um — off by 1000x.
+
+### Why we stay with um for now
+
+Switching to mm would require converting every spacing value across the entire
+pipeline. At our resolution (0.38 um = 0.00038 mm) there is a risk of subtle
+floating-point issues, especially since image data is stored as float32 (~7
+significant digits). While the affine/spacing metadata is stored as float64
+internally by both ITK/ANTs and nibabel, the small mm values could interact
+poorly with tools or code that use fixed epsilon comparisons or single-precision
+intermediates. The chance of introducing hard-to-find bugs during a bulk
+conversion is non-trivial, so for now we keep everything in um and accept the
+deviation from convention.
+
+### Recommended approach for future mm conversion
+
+The safest way to switch to mm is to convert spacing **once, at the I/O
+boundary** — i.e. in `io_utils.py` where spacing enters ANTs or NIfTI:
+
+1. In `load_ants_image`, after reading spacing from `scan.json`, divide by 1000
+   before calling `image.set_spacing()`.
+2. In `save_nifty`, when `spacing` is passed directly (not via `affine`), divide
+   by 1000 before passing it to `make_direction_for_nifty`.
+3. In `nifty_affine_from_ants_image`, no change is needed — it reads spacing
+   from the ANTs image, so if step 1 is done correctly the affine will already
+   be in mm.
+4. Hardcoded spacing values elsewhere in the codebase (e.g. in
+   `alignment_utils.py`, `explosion_plot.py`) would also need the `/1000`
+   conversion.
+
+A simple constant `UM_TO_MM = 1e-3` applied at each conversion point keeps
+`scan.json` and all internal variables in um (matching the instrument) and only
+converts at the file-format boundary.
+
+### Alternative: convert at the source
+
+Another approach is to introduce the um-to-mm conversion in
+`brukerbridge/brukerbridge/tiff_to_nii.py`, which is where the initial NIfTI
+files are created from raw TIFF data. If spacing is written in mm from the very
+start, then every downstream consumer (`io_utils.py`, ANTs, nibabel) would
+automatically receive mm values without any further changes. This has the
+advantage of fixing the problem at its root but requires careful validation of
+all existing data and any code paths that read spacing from `scan.json` or other
+sources independently of the NIfTI files.
 
 ## Running tests
 
