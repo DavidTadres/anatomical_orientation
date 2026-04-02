@@ -127,7 +127,7 @@ def make_direction_2d_for_ants(orientation):
 
 def make_direction_4d_for_ants(orientation):
     """
-    Same as make_direction_3d but returns a 4x4 matrix for 3D+time volumes.
+    Same as make_direction_3d_for_ants but returns a 4x4 matrix for 3D+time volumes.
 
     The upper-left 3x3 block is the LPS direction matrix; the fourth
     row/column is identity (time axis).
@@ -189,7 +189,7 @@ def make_direction_for_nifty(orientation, spacing, origin=None):
 # Direction matrix / affine -> image orientation code
 # ---------------------------------------------------------------------------
 
-def extract_orientation_from_nifti(affine):
+def extract_orientation_from_nifty(affine):
     """
     Extract the image orientation code from a NIfTI affine (RAS).
 

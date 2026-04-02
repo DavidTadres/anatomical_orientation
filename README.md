@@ -115,21 +115,21 @@ pip install -e /path/to/anatomical_orientation
 
 ### For ANTs (LPS anatomical coordinate system)
 
-Use `make_direction_3d` / `make_direction_2d` / `make_direction_4d` to get
+Use `make_direction_3d_for_ants` / `make_direction_2d_for_ants` / `make_direction_4d_for_ants` to get
 direction matrices for `image.set_direction()`:
 
 ```python
-from anatomical_orientation import make_direction_3d, make_direction_2d
+from anatomical_orientation import make_direction_3d_for_ants, make_direction_2d_for_ants
 
 # 3D volume
-make_direction_3d('LSP')
+make_direction_3d_for_ants('LSP')
 >>> array([[-1.,  0.,  0.],
            [ 0.,  0., -1.],
            [ 0., -1.,  0.]])
 
 # 2D slice — third axis derived via cross product
 # 'RI' -> third axis is 'P', equivalent to 'RIP'
-make_direction_2d('RI')
+make_direction_2d_for_ants('RI')
 >>> array([[ 1.,  0.,  0.],
            [ 0.,  0., -1.],
            [ 0.,  1.,  0.]])
@@ -137,13 +137,13 @@ make_direction_2d('RI')
 
 ### For NIfTI (RAS anatomical coordinate system)
 
-Use `make_nifti_affine` to build a 4x4 affine for nibabel. The LPS-to-RAS
+Use `make_direction_for_nifty` to build a 4x4 affine for nibabel. The LPS-to-RAS
 conversion is handled internally:
 
 ```python
-from anatomical_orientation import make_nifti_affine
+from anatomical_orientation import make_direction_for_nifty
 
-make_nifti_affine('LSP', spacing=[0.6528, 0.6528, 1.0])
+make_direction_for_nifty('LSP', spacing=[0.6528, 0.6528, 1.0])
 >>> array([[ 0.6528,  0.    ,  0.    ,  0.    ],
            [ 0.    ,  0.    ,  1.    ,  0.    ],
            [ 0.    , -0.6528,  0.    ,  0.    ],
@@ -153,18 +153,18 @@ make_nifti_affine('LSP', spacing=[0.6528, 0.6528, 1.0])
 ### Extracting orientation from existing data
 
 ```python
-from anatomical_orientation import extract_orientation, extract_orientation_from_nifti
+from anatomical_orientation import extract_orientation_from_ants, extract_orientation_from_nifty
 
 # From an ANTs direction matrix (LPS)
-extract_orientation([[ 1.,  0.,  0.],
-                     [ 0.,  0.,  1.],
-                     [ 0., -1.,  0.]])
+extract_orientation_from_ants([[ 1.,  0.,  0.],
+                               [ 0.,  0.,  1.],
+                               [ 0., -1.,  0.]])
 >>> 'RSA'
 
 # From a NIfTI affine (RAS) — handles the RAS-to-LPS conversion internally
 import nibabel as nib
 img = nib.load('my_file.nii.gz')
-extract_orientation_from_nifti(img.affine)
+extract_orientation_from_nifty(img.affine)
 >>> 'LSP'
 ```
 
