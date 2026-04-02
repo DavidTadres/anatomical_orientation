@@ -1,13 +1,17 @@
 from .orientation_utils import (
     extract_orientation,
-    make_direction_2d,
-    make_direction_3d,
-    make_direction_4d,
+    extract_orientation_from_nifti,
+    make_direction_2d_for_ants,
+    make_direction_3d_for_ants,
+    make_direction_4d_for_ants,
+    make_direction_for_nifty,
 )
 
 __all__ = [
     "extract_orientation",
-    "make_direction_2d",
-    "make_direction_3d",
-    "make_direction_4d",
+    "extract_orientation_from_nifti",
+    "make_direction_2d_for_ants",
+    "make_direction_3d_for_ants",
+    "make_direction_4d_for_ants",
+    "make_direction_for_nifty",
 ]

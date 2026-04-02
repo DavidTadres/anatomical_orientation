@@ -4,9 +4,11 @@ import numpy as np
 import pytest
 from anatomical_orientation import (
     extract_orientation,
+    extract_orientation_from_nifti,
     make_direction_2d,
     make_direction_3d,
     make_direction_4d,
+    make_nifti_affine,
 )
 
 
@@ -105,3 +107,75 @@ class TestExtractOrientation:
                         [0, 0, 1]], dtype=float)
         with pytest.raises(ValueError, match="Cannot map vector"):
             extract_orientation(bad)
+
+
+class TestMakeNiftiAffine:
+    """make_nifti_affine should produce a 4x4 RAS affine that, when read back
+    by ANTs (LPS), gives the original orientation string."""
+
+    def test_LSP_shape(self):
+        aff = make_nifti_affine('LSP', [0.6528, 0.6528, 1.0])
+        assert aff.shape == (4, 4)
+        np.testing.assert_array_equal(aff[3, :], [0, 0, 0, 1])
+
+    def test_LSP_values(self):
+        aff = make_nifti_affine('LSP', [0.6528, 0.6528, 1.0])
+        expected = np.array([
+            [ 0.6528,  0.,      0.,     0.],
+            [ 0.,      0.,      1.,     0.],
+            [ 0.,     -0.6528,  0.,     0.],
+            [ 0.,      0.,      0.,     1.],
+        ])
+        np.testing.assert_array_almost_equal(aff, expected)
+
+    def test_RSA_values(self):
+        aff = make_nifti_affine('RSA', [0.6528, 0.6528, 1.0])
+        expected = np.array([
+            [-0.6528,  0.,      0.,     0.],
+            [ 0.,      0.,     -1.,     0.],
+            [ 0.,     -0.6528,  0.,     0.],
+            [ 0.,      0.,      0.,     1.],
+        ])
+        np.testing.assert_array_almost_equal(aff, expected)
+
+    def test_origin(self):
+        aff = make_nifti_affine('RSA', [1, 1, 1], origin=[10, 20, 30])
+        np.testing.assert_array_equal(aff[:3, 3], [10, 20, 30])
+
+    def test_2d_orientation(self):
+        aff_2d = make_nifti_affine('RI', [0.5, 0.5])
+        aff_3d = make_nifti_affine('RIP', [0.5, 0.5, 1.0])
+        np.testing.assert_array_almost_equal(aff_2d, aff_3d)
+
+    @pytest.mark.parametrize("code", ALL_CODES)
+    def test_roundtrip_with_extract(self, code):
+        """make_nifti_affine -> extract_orientation_from_nifti should recover
+        the original orientation for all 48 valid codes."""
+        aff = make_nifti_affine(code, [0.5, 1.2, 3.0])
+        assert extract_orientation_from_nifti(aff) == code
+
+    @pytest.mark.parametrize("code", ALL_CODES)
+    def test_ants_roundtrip(self, code):
+        """Simulates what ANTs does when reading the NIfTI affine: convert
+        RAS -> LPS, extract direction, and verify the orientation matches."""
+        spacing = [0.5, 1.2, 3.0]
+        aff = make_nifti_affine(code, spacing)
+        # ANTs converts RAS affine to LPS by negating rows 0 and 1
+        lps_to_ras = np.diag([-1.0, -1.0, 1.0])
+        lps_3x3 = lps_to_ras @ aff[:3, :3]
+        # Recover direction by dividing out spacing (column norms)
+        for col in range(3):
+            lps_3x3[:, col] /= np.linalg.norm(lps_3x3[:, col])
+        assert extract_orientation(lps_3x3) == code
+
+
+class TestExtractOrientationFromNifti:
+    def test_invalid_shape_raises(self):
+        with pytest.raises(ValueError, match="3x3 or 4x4"):
+            extract_orientation_from_nifti(np.eye(2))
+
+    def test_3x3_input(self):
+        """Should accept just the 3x3 rotation-zoom block."""
+        aff = make_nifti_affine('LSP', [1, 1, 1])
+        result = extract_orientation_from_nifti(aff[:3, :3])
+        assert result == 'LSP'
